@@ -7,3 +7,6 @@ blind_a2.html
 round4/logs/
 round4/results-d.txt
 __pycache__/
+judge/
+reports/
+node_modules/

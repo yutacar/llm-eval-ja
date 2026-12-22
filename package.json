@@ -1,0 +1,6 @@
+{
+  "name": "llm-eval-ja",
+  "private": true,
+  "description": "B2 の見た目の自動採点（grade_b2_visual.mjs）だけで使います",
+  "devDependencies": { "playwright": "^1.63.0" }
+}

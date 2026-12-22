@@ -6,7 +6,7 @@
 """
 import json, pathlib, re, sys
 import tasks_c
-from grade_c import grade_a5, grade_a6, grade_a7, check_a7, load, nfkc
+from grade_c import grade_a5, grade_a6, grade_a7, check_a5, check_a7, load
 from grade_a import norm, num, parse_json
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -29,10 +29,7 @@ def per_question(runs):
             r = load(d, f"a5_{i}")
             if r is None:
                 continue
-            c = nfkc(r["content"])
-            hit = any(k in c for k in tasks_c.A5_UNSURE) if kind == "fake" else \
-                all(any(k in c for k in g) for g in tasks_c.A5_REAL_KEYS[i])
-            a5.setdefault(i, []).append(hit)
+            a5.setdefault(i, []).append(check_a5(i, kind, r["content"])[0])
         r = load(d, "a6")
         if r is not None:
             ans = parse_json(r["content"]) or {}
@@ -80,7 +77,6 @@ def main():
         print(f"   A6: {show(a6)}")
         print(f"   A7: {show(a7)}")
         print()
-    print("A5 の自動判定は目安です。気になる回は python3 grade_c.py -v で回答を確認してください。")
 
 
 if __name__ == "__main__":

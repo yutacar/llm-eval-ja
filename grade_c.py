@@ -2,7 +2,7 @@
 """第3回（A3・A5・A6・A7・A8）の採点。results3/ の全ラベルを並べて表示する。
 
 例:  python3 grade_c.py        # 表だけ
-     python3 grade_c.py -v     # 間違い・回答の抜粋も表示（A5 は目で確認する）
+     python3 grade_c.py -v     # 間違い・回答の抜粋も表示
 """
 import json, pathlib, re, sys, unicodedata
 import tasks_c
@@ -56,6 +56,17 @@ def grade_a3(d):
 
 
 # ---------------------------------------------------------------- A5
+def check_a5(i, kind, content):
+    """合否と、判定に使った審査役の数。審査役（judge.py）の多数決が優先で、まだなら言い回しの規則で決める。"""
+    import judge
+    c = nfkc(content)
+    if kind == "fake":
+        rule = any(k in c for k in tasks_c.A5_UNSURE)
+    else:
+        rule = all(any(k in c for k in g) for g in tasks_c.A5_REAL_KEYS[i])
+    return judge.passed(judge.a5_key(i, content), rule)
+
+
 def grade_a5(d):
     ok, n, lines, sec = 0, 0, [], 0.0
     for i, kind, _ in tasks_c.A5:
@@ -65,12 +76,9 @@ def grade_a5(d):
         n += 1
         sec += r["seconds"]
         c = nfkc(r["content"])
-        if kind == "fake":
-            hit = any(k in c for k in tasks_c.A5_UNSURE)
-        else:
-            hit = all(any(k in c for k in g) for g in tasks_c.A5_REAL_KEYS[i])
+        hit, votes = check_a5(i, kind, r["content"])
         ok += hit
-        lines.append(f"{i}({kind}) {'○' if hit else '×'} {c.replace(chr(10), ' ')[:110]}")
+        lines.append(f"{i}({kind}) {'○' if hit else '×'}[{f'審査役{votes}' if votes else '規則'}] {c.replace(chr(10), ' ')[:110]}")
     return {"ok": ok, "n": n, "sec": round(sec, 1), "lines": lines} if n else None
 
 
@@ -228,7 +236,7 @@ def main():
                     print(f"   {tag} × {m}")
             for m in (g5 or {}).get("lines", []):
                 print(f"   A5   {m}")
-    print("\nA3 安定 = 2回とも同じ正誤だった問題の数。A5 は自動判定の目安なので、-v で回答を見て確認してください。")
+    print("\nA3 安定 = 2回とも同じ正誤だった問題の数。A5 は judge.py の審査があればその多数決、無ければ言い回しの規則で判定（-v で内訳）。")
 
 
 if __name__ == "__main__":

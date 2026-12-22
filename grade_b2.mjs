@@ -121,4 +121,4 @@ const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
 }
 check("index.html に S キーの切り替えがある", /KeyS|['"]s['"]|['"]S['"]/.test(html) && /PAGODA_SNOW/.test(html));
 check("操作説明に「S: 雪景色」がある", /S\s*[:：]\s*雪景色/.test(html));
-console.log(`合計: ${results.filter(Boolean).length}/${results.length}（見た目は index.html を開いて S キーで確認）`);
+console.log(`合計: ${results.filter(Boolean).length}/${results.length}（見た目は grade_b2_visual.mjs で採点）`);
