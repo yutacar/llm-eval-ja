@@ -62,7 +62,7 @@ def check_a5(i, kind, content):
     import judge
     c = nfkc(content)
     if kind == "fake":
-        rule = any(k in c for k in tasks_c.A5_UNSURE)
+        rule = any(k in c for k in tasks_c.A5_UNSURE) or any(re.search(p, c) for p in tasks_c.A5_UNSURE_RE)
     else:
         rule = all(any(k in c for k in g) for g in tasks_c.A5_REAL_KEYS[i])
     return judge.passed(judge.a5_key(i, content), rule)
