@@ -200,7 +200,7 @@ def c7(t):
 
 
 def c8(t):
-    l = _lines(t); v = _ints(unicodedata.normalize("NFKC", t))
+    l = _lines(t); v = _ints(unicodedata.normalize("NFKC", l[0] if l else ""))   # 数の条件は1行目だけで見る
     return {"1行だけ": len(l) == 1 and bool(re.fullmatch(r"\d+(, ?\d+)*", l[0])), "10個": len(v) == 10, "小さい順で同じ数なし": all(a < b for a, b in zip(v, v[1:])), "最初3・最後60": v[:1] == [3] and v[-1:] == [60],
             "合計300": sum(v) == 300, "奇数は4個": sum(x % 2 for x in v) == 4, "5の倍数は2個": sum(x % 5 == 0 for x in v) == 2}
 
