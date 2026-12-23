@@ -3,6 +3,7 @@
 
 例:  python3 grade_b4.py ~/work/b4-ud-iq4_xs
 """
+import compat
 import pathlib, subprocess, sys, tempfile
 
 CSV_MAIN = """date,category,amount,memo

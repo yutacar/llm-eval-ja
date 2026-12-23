@@ -4,6 +4,7 @@ Q5 の「どちらが優先か」は、言い回しの規則 → 審査役のモ
 
 例:  python3 grade_b3.py ~/work/b3-ud-iq4_xs
 """
+import compat
 import base64, json, pathlib, re, subprocess, sys
 
 import judge

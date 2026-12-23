@@ -1,0 +1,3 @@
+# Windows で clone しても改行を LF のままにする（CRLF になると、課題の元コードが変わってしまう）
+* text=auto eol=lf
+*.png binary

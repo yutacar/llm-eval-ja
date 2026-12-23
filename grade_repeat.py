@@ -4,6 +4,7 @@
 
 例:  python3 grade_repeat.py ud-iq4_xs deepseek-2.25
 """
+import compat
 import json, pathlib, re, sys
 import tasks_c
 from grade_c import grade_a5, grade_a6, grade_a7, check_a5, check_a7, load

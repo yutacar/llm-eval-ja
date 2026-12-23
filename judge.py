@@ -3,13 +3,15 @@
 
 例:  python3 judge.py glimmer-low gsq-q3k --judge gsq-q3k      # いま動いているモデルが審査役
      python3 judge.py glimmer-low gsq-q3k --judge maya --url http://100.x.x.x:8080/v1 --key-file ~/.maya_key
+     python3 judge.py glimmer-low gsq-q3k --judge claude --model claude      # models.json のモデル（クラウドなど）
 
 - モデル名は審査役に見せない。A2 は A/B を入れ替えて2回聞き、並び順のくせを打ち消す
 - 自分の文章をひいきする可能性があるので、審査役は2つ以上がおすすめ（比べる2モデルを両方使えば、ひいきは打ち消し合う）
 - 結果は judge/ に保存し、途中で止めても続きから始まる。まとめて表示するのは grade_auto.py
 """
-import argparse, hashlib, json, os, pathlib, re, sys, unicodedata, urllib.error, urllib.request
-import tasks_a, tasks_c
+import compat
+import argparse, hashlib, json, pathlib, re, sys, unicodedata
+import llm, tasks_a, tasks_c
 from grade_a import parse_json
 from grade_repeat import runs_of
 
@@ -208,18 +210,6 @@ def jobs(l1, l2):
 
 
 # ---------------------------------------------------------------- 審査役を呼ぶ
-def ask(url, key, prompt, budget, timeout):
-    body = {"model": "strata", "messages": [{"role": "user", "content": prompt}], "temperature": 0,
-            "max_tokens": budget + 800, "reasoning_budget_tokens": budget, "stream": False}
-    req = urllib.request.Request(url.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
-    if key:
-        req.add_header("Authorization", "Bearer " + key)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        c = json.load(r)["choices"][0]["message"].get("content") or ""
-    return c.split("</think>", 1)[-1].strip()
-
-
 def read_answer(kind, text):
     j = parse_json(text)
     if not isinstance(j, dict):
@@ -240,6 +230,7 @@ def main():
     ap.add_argument("label1")
     ap.add_argument("label2")
     ap.add_argument("--judge", required=True, help="審査役の名前（保存するファイル名になる）")
+    ap.add_argument("--model", help="models.json の名前。省略すると --url のサーバー")
     ap.add_argument("--url", default="http://127.0.0.1:8081/v1")
     ap.add_argument("--key-file", default="~/.strata_key")
     ap.add_argument("--budget", type=int, default=2048)
@@ -247,17 +238,24 @@ def main():
     a = ap.parse_args()
     if not re.fullmatch(r"[\w.-]+", a.judge):
         sys.exit("--judge は英数字と . _ - だけにしてください")
-    kf = pathlib.Path(a.key_file).expanduser()
-    key = os.environ.get("STRATA_BENCH_KEY", "").strip() if a.key_file == "~/.strata_key" else ""
-    key = key or (kf.read_text().strip() if kf.exists() else "")
+    try:
+        m = llm.get(a.model) if a.model else llm.local(a.url, a.key_file)
+    except llm.LLMError as e:
+        sys.exit(str(e))
+    if a.key_file != "~/.strata_key":
+        m.pop("key_env", None)                             # 別のサーバーに Strata のキーを送らない
+
+    def ask(p):
+        return llm.call(m, [{"role": "user", "content": p}], 800, a.budget, 0, None, a.timeout)["content"]
+
     st = Store(a.judge)
     todo = [(k, p) for k, p in jobs(a.label1, a.label2).items() if k not in st.data]
     print(f"審査役 {a.judge}: これから {len(todo)} 件")
     unread = 0
     for n, (k, p) in enumerate(todo, 1):
         try:
-            r = next((x for _ in range(2) if (x := read_answer(k[:2], ask(a.url, key, p, a.budget, a.timeout)))), None)
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            r = next((x for _ in range(2) if (x := read_answer(k[:2], ask(p)))), None)
+        except llm.LLMError as e:
             sys.exit(f"審査役を呼べません: {e}（もう一度実行すれば続きから始まります）")
         if r is None:
             unread += 1

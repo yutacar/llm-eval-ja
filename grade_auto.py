@@ -7,6 +7,7 @@
 A2・A5・B3 の審査（judge.py）を先に済ませておく。まとめて動かすのは auto.sh。
 結果は reports/<ラベル1>_vs_<ラベル2>.md にも保存する。
 """
+import compat
 import argparse, json, os, pathlib, re, subprocess, sys
 import judge
 from grade_a import grade_a1, grade_a4
@@ -58,9 +59,9 @@ def leaks(label):
 
 
 def round4(label):
-    """~/work/llm-eval-d/results-d.txt のまとめ表から C1〜C5 の通過率を読む"""
-    f = WORK / "llm-eval-d" / "results-d.txt"
-    line = next((l for l in f.read_text().splitlines() if l.split()[:1] == [label] and "%" in l), None) if f.exists() else None
+    """第4回のまとめ表（evalkit.py が作る round4/results-d.txt か、~/work/llm-eval-d/results-d.txt）から C1〜C5 の通過率を読む"""
+    fs = [f for f in (HERE / "round4" / "results-d.txt", WORK / "llm-eval-d" / "results-d.txt") if f.exists()]
+    line = next((l for f in fs for l in f.read_text().splitlines() if l.split()[:1] == [label] and "%" in l), None)
     if not line:
         return {}
     cells = re.findall(r"(\d+)%(\*?)\s+(?:\d+分|-)|\s-(?=\s)", line[len(label):])[:5]

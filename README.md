@@ -1,6 +1,6 @@
-# llm-eval-ja：ローカルLLM比較用の評価セット
+# llm-eval-ja：LLM比較用の日本語評価セット
 
-Strata（OpenAI 互換 API）と OpenCode で、2つのモデルに同じ問題を同じ条件で解かせて比べるためのスクリプトです。
+ローカルLLM（Strata、Ollama など）とクラウドLLM（Claude、GPT、Gemini など）を、API と OpenCode で、2つのモデルに同じ問題を同じ条件で解かせて比べるためのスクリプトです。
 2026-10-26〜27 に UD-IQ4_XS（Swift 1.5）と DeepSeek V4.1 Flash 2.25bpw を、2日間・3回のテストで比較しました。結果は [results.md](results.md)。
 
 | 回 | 課題 | 方法 | 採点 |
@@ -12,6 +12,61 @@ Strata（OpenAI 互換 API）と OpenCode で、2つのモデルに同じ問題�
 | 第2回 | B3 Strata v0.2.5 のコードを読んで5問 | OpenCode | 自動（grade_b3.py。Q5 は judge.py も使う） |
 
 条件はどちらのモデルも同じ: temperature 0.6、思考の上限 2048 トークン（API）、OpenCode は 1 作業 90 分まで・手助けなし。
+
+## はじめに: Windows・クラウドLLMで使う（evalkit.py）
+
+Windows（PowerShell）、WSL、Linux、macOS で同じコマンドが使えます。API の課題は Python 3.10 以上だけで動きます。Windows で `python` が見つからないときは `py` に読み替えてください。
+
+```powershell
+git clone https://github.com/yutacar/llm-eval-ja
+cd llm-eval-ja
+python evalkit.py selftest                  # API キーなしで、この PC で動くかを試す（1分以内）
+copy models.example.json models.json        # 使うモデルを書く（Linux は cp）
+$env:ANTHROPIC_API_KEY = Read-Host "APIキー" # この画面だけで有効（Linux は export）
+python evalkit.py check claude              # つながるかを確認
+python evalkit.py run claude                # API の課題 A1〜A8（114 回呼ぶ）
+python evalkit.py run gemini
+python evalkit.py compare claude gemini --judges claude,gemini
+```
+
+OpenCode の課題（B1〜B5、C1〜C5）も測るときは、git、Node.js、OpenCode を入れてから `--parts all` を付けます。
+
+```powershell
+npm install -g opencode-ai
+npm install ; npx playwright install chromium       # B2 の見た目の採点用
+python -m pip install tzdata                        # Windows だけ（C2 の採点用）
+python evalkit.py selftest --agent
+python evalkit.py run claude --parts all            # 絞るとき: --parts agent --tasks b1,c3
+```
+
+### models.json
+
+| kind | 対象 |
+|---|---|
+| `anthropic` | Claude（Messages API） |
+| `openai` | OpenAI（Responses API） |
+| `compatible` | OpenAI 互換の API。Gemini、OpenRouter、Ollama、LM Studio、llama.cpp など |
+| `strata` | Strata |
+
+- API キーは models.json に書かず、`key_env`（環境変数の名前）か `key_file`（キーだけを書いたファイル）で指定します。models.json は git の対象外です
+- モデル名は例です。提供元の一覧で、今使える名前を確認してください
+- `effort` は考える強さです。指定しなければ、提供元の既定値になります
+- `switch` に、実行前のモデル切り替えコマンドを書けます。例: `"switch": "bash -ic 'strata-use glimmer-gsq-rco-iq2_s-medium'"`
+
+### 料金と安全
+
+- API の課題は、入力が約11万トークン、出力が約3万トークン＋考える分です。`run` の最後に実際の合計を表示します（審査の分は含みません）
+- OpenCode の課題は何度も読み書きするので、料金の見当がつきにくくなります。まず `--tasks b1` のように1つで試し、提供元の画面で利用上限を設定してください
+- OpenCode はモデルが考えたコマンドを PC で実行します。その間、モデルは API キーの入った環境変数を読める状態です。評価専用のキーを使ってください
+
+### 比べるときの注意
+
+- 考える量のそろえ方が違います。Strata は 2048 トークンまで（A3 は 4096）、クラウドは `effort` で決まります。クラウドには考える分として 16000 トークンの余裕を足しています（`room` で変更可）
+- 新しいクラウドのモデルには temperature を送りません（受け付けないため）。ローカルは 0.6 です
+- OpenCode の課題は、Windows と WSL でコマンドの動きが違います。**比べる2つは同じ環境で測ってください**。C2 はシェルスクリプトを使うので、Windows では Git for Windows が必要です
+- 問題と答えを公開しているので、将来のモデルは学習で見ている可能性があります
+
+以下は、WSL と Strata で使うときの元の手順です。
 
 ## 全自動の採点（人が見て決める項目なし）
 

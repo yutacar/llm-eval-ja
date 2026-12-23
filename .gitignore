@@ -10,3 +10,4 @@ __pycache__/
 judge/
 reports/
 node_modules/
+models.json

@@ -4,6 +4,7 @@
 例:  python3 grade_c.py        # 表だけ
      python3 grade_c.py -v     # 間違い・回答の抜粋も表示
 """
+import compat
 import json, pathlib, re, sys, unicodedata
 import tasks_c
 from grade_a import norm, num, parse_json

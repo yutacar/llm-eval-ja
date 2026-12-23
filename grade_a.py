@@ -4,6 +4,7 @@
 例:  python3 grade_a.py            # 全ラベル
      python3 grade_a.py -v         # 間違えた問題も表示
 """
+import compat
 import json, pathlib, re, sys, unicodedata
 import tasks_a
 

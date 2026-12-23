@@ -4,6 +4,7 @@
 例:  python3 blind_a2.py ud-iq4_xs deepseek-2.25
      → blind_a2.html をブラウザで開き、全問選んでから「結果を見る」
 """
+import compat
 import base64, html, json, pathlib, random, sys
 import tasks_a
 

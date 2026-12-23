@@ -3,6 +3,7 @@
 
 例:  python3 grade_b1.py ~/work/b1-ud-iq4_xs
 """
+import compat
 import filecmp, pathlib, re, shutil, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent

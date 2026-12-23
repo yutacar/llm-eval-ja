@@ -17,6 +17,12 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+try:
+    import compat
+except ImportError:                    # round4 だけを別の場所に置いて使っている場合
+    pass
+
 HERE = pathlib.Path(__file__).resolve().parent
 WORK = pathlib.Path.home() / "work"
 COUNT = HERE / "tools" / "count_tests.py"
@@ -54,7 +60,7 @@ def files(root):
     out = {}
     for p in root.rglob("*"):
         if p.is_file() and not (set(p.relative_to(root).parts) & IGNORE):
-            out[str(p.relative_to(root))] = p.read_bytes()
+            out[p.relative_to(root).as_posix()] = p.read_bytes()
     return out
 
 
@@ -87,7 +93,8 @@ def grade(task, d):
             res["extra"].append(f"自分で直したテスト {own['passed']}/{own['total']}")
         elif task == "c2":
             a = count(t, ["tests.test_hidden"], {"TZ": "UTC", "GRADER_TZ": "UTC"})
-            b = count(t, ["tests.test_hidden"], {"TZ": "America/Los_Angeles", "GRADER_TZ": "America/Los_Angeles"})
+            la = "PST8PDT" if sys.platform == "win32" else "America/Los_Angeles"     # Windows の TZ は地域名を読めない
+            b = count(t, ["tests.test_hidden"], {"TZ": la, "GRADER_TZ": la})
             res["hidden"] = {"passed": a["passed"] + b["passed"], "total": a["total"] + b["total"],
                              "failed": [f"UTC:{x}" for x in a["failed"]] + [f"LA:{x}" for x in b["failed"]]}
             ci = count(t, ["tests.test_bookings"], {"TZ": "UTC"})
