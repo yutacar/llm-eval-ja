@@ -116,12 +116,14 @@ def main():
         check("受け付けない temperature を自動で外す", "temperature" not in by("/chat/completions", "picky")[2])
         rc, out = kitrun("run", "s", "--label", "self-s", "--parts", "hard")
         check("難問: 52 問を実行して採点", rc == 0 and len(list(kit.glob("results5/self-s/e*.json"))) == 52 and "/20" in out, out)
+        rc, out = kitrun("run", "a", "--label", "self-o")
+        check("同じラベルに別のモデルを混ぜない", rc != 0 and "gpt、low" in out, out)
         rc, out = kitrun("run", "denied")
         check("鍵が違うときは、待たずに止まる", rc != 0 and "401" in out, out)
         rc, out = kitrun("run", "nokey")
         check("鍵が無いときは、名前を示して止まる", rc != 0 and "NO_SUCH_KEY" in out, out)
         rc, out = kitrun("compare", "self-o", "self-a", "--judges", "o,a")
-        check("審査と比較表", rc == 0 and "| A5 " in out and "審査役: a、o" in out and "読み取れなかった" not in out and "途中で止まりました" not in out, out)
+        check("審査と比較表", rc == 0 and "| A5 " in out and "審査役: a（claude、low）、o（gpt、low）" in out and "- self-o: gpt、low" in out and "読み取れなかった" not in out and "途中で止まりました" not in out, out)
         if "--agent" in sys.argv:
             rc, out = kitrun("run", "s", "--label", "self", "--parts", "agent", "--tasks", "b4", "--minutes", "5")
             f, log = t / "work" / "b4-self" / "kakeibo.py", t / "work" / "b4-self" / "opencode.log"

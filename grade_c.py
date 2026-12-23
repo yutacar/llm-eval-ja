@@ -6,7 +6,7 @@
 """
 import compat
 import json, pathlib, re, sys, unicodedata
-import tasks_c
+import llm, tasks_c
 from grade_a import norm, num, parse_json
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -223,14 +223,14 @@ def main():
     if not labels:
         print("results3/ に結果がありません。先に eval3.py を実行してください。")
         return
-    hdr = f"{'ラベル':<20}{'A3 推論':>12}{'A3 安定':>9}{'A5 知らない':>12}{'A6 長文難':>10}{'A6 入力tok':>11}{'A7 指示':>9}{'A8 ツール':>10}{'合計時間':>10}"
+    hdr = f"{'ラベル':<20}{'A3 推論':>12}{'A3 安定':>9}{'A5 知らない':>12}{'A6 長文難':>10}{'A6 入力tok':>11}{'A7 指示':>9}{'A8 ツール':>10}{'合計時間':>10}  モデル"
     print(hdr)
     for d in labels:
         g3, g5, g6, g7, g8 = grade_a3(d), grade_a5(d), grade_a6(d), grade_a7(d), grade_a8(d)
         sec = sum(x["sec"] for x in (g3, g5, g6, g7, g8) if x)
         f = lambda g, k="ok": f"{g[k]}/{g['n']}" if g else "-"
         print(f"{d.name:<20}{f(g3):>12}{(str(g3['stable']) + '/' + str(g3['q'])) if g3 else '-':>9}{f(g5):>12}"
-              f"{f(g6):>10}{str(g6['in']) if g6 else '-':>11}{f(g7):>9}{f(g8):>10}{round(sec / 60, 1):>8}分")
+              f"{f(g6):>10}{str(g6['in']) if g6 else '-':>11}{f(g7):>9}{f(g8):>10}{round(sec / 60, 1):>8}分  {llm.model_of(d.name)}")
         if V:
             for g, tag, key in ((g3, "A3", "miss"), (g6, "A6", "miss"), (g7, "A7", "miss"), (g8, "A8", "miss")):
                 for m in (g or {}).get(key, []):

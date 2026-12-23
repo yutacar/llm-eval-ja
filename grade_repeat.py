@@ -5,6 +5,7 @@
 例:  python3 grade_repeat.py ud-iq4_xs deepseek-2.25
 """
 import compat
+import llm
 import json, pathlib, re, sys
 import tasks_c
 from grade_c import grade_a5, grade_a6, grade_a7, check_a5, check_a7, load
@@ -56,7 +57,7 @@ def main():
         if not runs:
             print(f"{label}: 結果がありません")
             continue
-        print(f"===== {label}（{len(runs)} 回）")
+        print(f"===== {llm.titled(label)}（{len(runs)} 回）")
         print(f"{'回':<22}{'A5 知らない':>12}{'A6 長文難':>10}{'A7 指示':>9}{'時間':>8}")
         tot = {"a5": [0, 0], "a6": [0, 0], "a7": [0, 0]}
         for d in runs:

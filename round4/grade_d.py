@@ -20,8 +20,9 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 try:
     import compat
+    from llm import model_of
 except ImportError:                    # round4 だけを別の場所に置いて使っている場合
-    pass
+    model_of = lambda label: ""
 
 HERE = pathlib.Path(__file__).resolve().parent
 WORK = pathlib.Path.home() / "work"
@@ -154,7 +155,7 @@ def main():
         return
     table = {}
     for lab in labs:
-        print(f"===== {lab}")
+        print(f"===== {lab}" + (f"（{model_of(lab)}）" if model_of(lab) else ""))
         for task in TASKS:
             d = WORK / f"{task}-{lab}"
             if not d.exists():
@@ -194,7 +195,7 @@ def main():
             tot += 1
             mark = "*" if note else ""
             cells.append(f"{(f'{p / n * 100:.0f}%' if n else '-') + mark:>9} {(f'{m:.0f}分' if m is not None else '-'):>5}")
-        print(f"{lab:<16}" + "".join(cells) + f"{(f'{ok / tot * 100:.0f}%' if tot else '-'):>10}")
+        print(f"{lab:<16}" + "".join(cells) + f"{(f'{ok / tot * 100:.0f}%' if tot else '-'):>10}  {model_of(lab)}".rstrip())
     print("\n* = 時間切れ・未実行・守るべきファイルの改変のどれかあり（上の詳細を参照）。合計は5課題の通過率の平均。")
 
 

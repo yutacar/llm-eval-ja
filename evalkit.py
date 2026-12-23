@@ -155,7 +155,7 @@ def run_agent(m, task, label, minutes):
         why = " ".join(out[out.index(err):].split())[:700] if err else out.strip()[-300:]
         print(f"   {task} 失敗（終了コード {rc}）: {why}\n   ログ: {d / 'opencode.log'}")
         return False
-    (d / "time.txt").write_text(f"終了: {time.strftime('%Y-%m-%d %H:%M:%S')}  所要 {(sec + 30) // 60} 分（{sec} 秒）  終了コード {rc}（124 = 時間切れ）\n", encoding="utf-8")
+    (d / "time.txt").write_text(f"終了: {time.strftime('%Y-%m-%d %H:%M:%S')}  所要 {(sec + 30) // 60} 分（{sec} 秒）  終了コード {rc}（124 = 時間切れ）{'  モデル ' + llm.describe(m) if llm.describe(m) else ''}\n", encoding="utf-8")
     print(f"   {task} 終了 {time.strftime('%H:%M:%S')}  {sec} 秒{'  時間切れ' if rc == 124 else ''}")
     return True
 
@@ -218,10 +218,12 @@ def cmd_run(a):
     if "agent" in parts and not (opencode_exe() and shutil.which("git")):
         sys.exit("OpenCode の課題には opencode と git が必要です（python evalkit.py check で確認）")
     llm.key_of(m)
+    llm.start(m, label)
+    title = f"{label}（{llm.describe(m)}）" if llm.describe(m) else label
     switch(m)
     failed = []
     if "api" in parts:
-        print(f"===== {label}: API の課題（114 回呼びます）", flush=True)
+        print(f"===== {title}: API の課題（114 回呼びます）", flush=True)
         for args in (["eval2.py", "--label", label], ["eval3.py", "--label", label],
                      *(["eval3.py", "--label", f"{label}-r{i}", "--tasks", "a5,a6,a7"] for i in (2, 3))):
             if py(*args, "--model", a.name):
@@ -234,21 +236,21 @@ def cmd_run(a):
                 n["out"] += u.get("completion_tokens") or 0
         print(f"API の課題の合計: 入力 {n['in']:,} / 出力 {n['out']:,} トークン")
     if "hard" in parts:
-        print(f"===== {label}: 難問（52 回呼びます）", flush=True)
+        print(f"===== {title}: 難問（52 回呼びます）", flush=True)
         if py("eval5.py", "--label", label, "--model", a.name):
             sys.exit("途中で止まりました。原因を直して同じコマンドを実行すると、続きから始まります")
         us = [json.loads(f.read_text(encoding="utf-8"))["usage"] for f in (HERE / "results5" / label).glob("e*.json")]
         print(f"難問の合計: 入力 {sum(u.get('prompt_tokens') or 0 for u in us):,} / 出力 {sum(u.get('completion_tokens') or 0 for u in us):,} トークン")
         py("grade_e.py", "-v", label)
     if "agent" in parts:
-        print(f"===== {label}: OpenCode の課題（{'、'.join(tasks)}）", flush=True)
+        print(f"===== {title}: OpenCode の課題（{'、'.join(tasks)}）", flush=True)
         for t in tasks:
             if not run_agent(m, t, label, a.minutes):
                 failed.append(t)
                 if len(failed) == 2 and len(failed) == tasks.index(t) + 1:
                     print("最初の2つが続けて失敗したので止めます")
                     break
-    print(f"===== {label} {'完了' if not failed else '失敗あり: ' + ', '.join(failed)}")
+    print(f"===== {title} {'完了' if not failed else '失敗あり: ' + ', '.join(failed)}")
     return 1 if failed else 0
 
 

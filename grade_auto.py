@@ -9,7 +9,7 @@ A2・A5・B3 の審査（judge.py）を先に済ませておく。まとめて�
 """
 import compat
 import argparse, json, os, pathlib, re, subprocess, sys
-import judge
+import judge, llm
 from grade_a import grade_a1, grade_a4
 from grade_c import grade_a3, grade_a5, grade_a6, grade_a7, grade_a8
 from grade_repeat import runs_of
@@ -147,7 +147,7 @@ def main():
     k1, k2 = leaks(l1), leaks(l2)
     row("日本語以外の字", f"{k1[0]} 回答", f"{k2[0]} 回答", "tie" if abs(k1[0] - k2[0]) < 2 else l1 if k1[0] < k2[0] else l2)
 
-    L = [f"# {l1} と {l2} の自動採点", "", f"| 課題 | {l1} | {l2} | 判定 |", "|---|---|---|---|"]
+    L = [f"# {l1} と {l2} の自動採点", "", *[f"- {l}: {llm.model_of(l)}" for l in (l1, l2) if llm.model_of(l)], "", f"| 課題 | {l1} | {l2} | 判定 |", "|---|---|---|---|"]
     L += [f"| {n} | {c1} | {c2} | {w}{f'（{why}）' if why else ''} |" for n, c1, c2, w, why in rows]
     L += ["", "## まとめ", ""]
     for g, keys in GROUPS:
@@ -164,7 +164,7 @@ def main():
     if a2:
         L += ["", "## A2 の内訳", ""]
         L += [f"- {wid} {kind}: {'判定なし' if w is None else '引き分け' if w == 'tie' else w}（{why}）" for wid, kind, w, why in a2]
-        names = list(judge.judges())
+        names = [n + (f"（{d['_model']}）" if d.get('_model') else '') for n, d in judge.judges().items()]
         L.append(f"- 審査役: {'、'.join(names) if names else 'なし'}")
         if len(names) == 1:
             notes.append("審査役が1つだけです。自分の文章をひいきする可能性があるので、2つ以上にしてください")

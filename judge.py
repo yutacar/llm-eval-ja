@@ -250,7 +250,9 @@ def main():
 
     st = Store(a.judge)
     todo = [(k, p) for k, p in jobs(a.label1, a.label2).items() if k not in st.data]
-    print(f"審査役 {a.judge}: これから {len(todo)} 件")
+    print(f"審査役 {a.judge}{'（' + llm.describe(m) + '）' if llm.describe(m) else ''}: これから {len(todo)} 件")
+    if llm.describe(m):
+        st.data["_model"] = llm.describe(m)
     unread = 0
     for n, (k, p) in enumerate(todo, 1):
         try:

@@ -78,6 +78,7 @@ python3 evalkit.py run claude
 
 - API キーは models.json に書かず、`key_env`（環境変数の名前）か `key_file`（キーだけを書いたファイル）で指定します。models.json は git の対象外です
 - モデル名は例です。提供元の一覧で、今使える名前を確認してください
+- クラウドのモデル名と考える強さは、実行中の表示・採点の表・比較レポートに出ます。同じラベルに別のモデルの結果は混ざらないようにしてあるので、モデルを替えて測るときは `--label gemini-flash` のように別の名前を付けてください
 - `effort` は考える強さです。指定しなければ、提供元の既定値になります
 - `switch` に、実行前のモデル切り替えコマンドを書けます。例: `"switch": "bash -ic 'strata-use glimmer-gsq-rco-iq2_s-medium'"`
 

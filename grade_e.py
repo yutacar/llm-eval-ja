@@ -6,7 +6,7 @@
 """
 import compat
 import json, pathlib, re, sys, unicodedata
-import tasks_e
+import llm, tasks_e
 from grade_a import norm, num, parse_json
 
 ROOT = pathlib.Path(__file__).resolve().parent / "results5"
@@ -74,11 +74,11 @@ def main():
     if not labs:
         print("results5/ に結果がありません。先に python3 evalkit.py run <モデル> --parts hard を実行してください。")
         return
-    print(f"{'ラベル':<24}{'E1 突き合わせ':>12}{'E2 多条件':>12}{'E3 長い推論':>12}{'合計時間':>10}  途中で切れた回答")
+    print(f"{'ラベル':<24}{'E1 突き合わせ':>12}{'E2 多条件':>12}{'E3 長い推論':>12}{'合計時間':>10}  途中で切れた回答  モデル")
     for lab in labs:
         g = grade(lab)
         cell = lambda k: f"{g[k]['ok']}/{g[k]['n']}" if k in g else "-"
-        print(f"{lab:<24}{cell('E1'):>14}{cell('E2'):>15}{cell('E3'):>15}{sum(x['sec'] for x in g.values()) / 60:>11.1f}分  {sum(x['cut'] for x in g.values())}")
+        print(f"{lab:<24}{cell('E1'):>14}{cell('E2'):>15}{cell('E3'):>15}{sum(x['sec'] for x in g.values()) / 60:>11.1f}分  {sum(x['cut'] for x in g.values()):<16}  {llm.model_of(lab)}")
         if v:
             for k in ("E1", "E2", "E3"):
                 for x in g.get(k, {}).get("miss", []):

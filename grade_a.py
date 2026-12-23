@@ -6,7 +6,7 @@
 """
 import compat
 import json, pathlib, re, sys, unicodedata
-import tasks_a
+import llm, tasks_a
 
 HERE = pathlib.Path(__file__).resolve().parent
 VERBOSE = "-v" in sys.argv
@@ -119,7 +119,7 @@ def main():
     if not labels:
         print("results/ に結果がありません。先に eval2.py を実行してください。")
         return
-    print(f"{'ラベル':<22}{'A1 正解':>10}{'A1 時間':>10}{'A1 入力tok':>12}{'A4 JSON可':>12}{'A4 項目正解':>14}{'A4 時間':>10}")
+    print(f"{'ラベル':<22}{'A1 正解':>10}{'A1 時間':>10}{'A1 入力tok':>12}{'A4 JSON可':>12}{'A4 項目正解':>14}{'A4 時間':>10}  モデル")
     for d in labels:
         a1, a4 = grade_a1(d), grade_a4(d)
         c1 = f"{a1['score']}/{a1['n']}" if a1 else "-"
@@ -128,7 +128,7 @@ def main():
         c4 = f"{a4['parsed']}/{a4['n']}" if a4 else "-"
         f4 = f"{a4['ok']}/{a4['fields']} ({a4['ok'] * 100 // max(a4['fields'], 1)}%)" if a4 else "-"
         t4 = f"{a4['sec']}s" if a4 else "-"
-        print(f"{d.name:<22}{c1:>10}{t1:>10}{i1:>12}{c4:>12}{f4:>14}{t4:>10}")
+        print(f"{d.name:<22}{c1:>10}{t1:>10}{i1:>12}{c4:>12}{f4:>14}{t4:>10}  {llm.model_of(d.name)}")
         if VERBOSE:
             for m in (a1 or {}).get("miss", []):
                 print("   A1 ×", m)

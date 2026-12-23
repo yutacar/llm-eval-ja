@@ -26,6 +26,7 @@ def main():
     a = ap.parse_args()
     try:
         m = llm.get(a.model) if a.model else llm.local(a.url)
+        print(llm.start(m, a.label), flush=True)
     except llm.LLMError as e:
         sys.exit(str(e))
     out = HERE / "results5" / a.label

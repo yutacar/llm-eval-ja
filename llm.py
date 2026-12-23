@@ -10,7 +10,7 @@ kind:
       room（クラウドで、考える分として max_tokens に足す量。既定 16000）、
       context / output（OpenCode に伝える上限）、switch（実行前にモデルを切り替えるコマンド）
 """
-import json, os, pathlib, sys, time, urllib.error, urllib.request
+import json, os, pathlib, re, sys, time, urllib.error, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 CONFIG = pathlib.Path(os.environ.get("EVALKIT_MODELS", HERE / "models.json"))
@@ -62,6 +62,40 @@ def key_of(m):
     if not k and m["kind"] in ("openai", "anthropic"):
         raise LLMError(f"{m['name']}: 環境変数 {m.get('key_env') or 'key_env の名前'} に API キーが入っていません")
     return k
+
+
+# ---------------------------------------------------------------- モデル名の表示と、結果の混ざり止め
+def describe(m):
+    """「gemini-4-helium、medium」。Strata は中身のモデル名が分からないので空"""
+    if m.get("kind") in (None, "strata") or not m.get("model"):
+        return ""
+    return m["model"] + (f"、{m['effort']}" if m.get("effort") else "")
+
+
+def model_of(label):
+    """保存済みの結果から、そのラベルで測ったモデル名を調べる。分からなければ空"""
+    for root in ("results", "results3", "results5"):
+        f = HERE / root / label / "meta.json"
+        if f.exists() and (s := describe(json.loads(f.read_text(encoding="utf-8")))):
+            return s
+    for t in ("c1", "c2", "c3", "c4", "c5", "b1", "b2", "b3", "b4", "b5"):
+        f = pathlib.Path.home() / "work" / f"{t}-{label}" / "time.txt"
+        if f.exists() and (x := re.search(r"  モデル (.+)", f.read_text(encoding="utf-8"))):
+            return x[1].strip()
+    return ""
+
+
+def titled(label):
+    s = model_of(label)
+    return f"{label}（{s}）" if s else label
+
+
+def start(m, label):
+    """測り始めの1行。同じラベルに別のモデルの結果が混ざるのを防ぐ"""
+    now, old = describe(m), model_of(label)
+    if now and old and now != old:
+        raise LLMError(f"ラベル {label} には、別の設定（{old}）の結果があります。今の設定は {now} です。混ざらないように、--label で別の名前を付けてください")
+    return f"モデル: {now or 'Strata で動いているモデル'}  ラベル: {label}"
 
 
 # ---------------------------------------------------------------- 送る形
