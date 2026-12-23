@@ -13,6 +13,7 @@ import judge
 from grade_a import grade_a1, grade_a4
 from grade_c import grade_a3, grade_a5, grade_a6, grade_a7, grade_a8
 from grade_repeat import runs_of
+import grade_e
 
 HERE = pathlib.Path(__file__).resolve().parent
 WORK = pathlib.Path.home() / "work"
@@ -79,6 +80,7 @@ def collect(label, r4):
     for k, g in (("A5", grade_a5), ("A6", grade_a6), ("A7", grade_a7)):
         s[k] = summed([g(d) for d in runs])
     s["A8"] = summed([grade_a8(first)])
+    s |= {k: (g["ok"], g["n"]) for k, g in grade_e.grade(label).items()}
     for k, script, read in (("B1", "grade_b1.py", tests), ("B3", "grade_b3.py", total), ("B4", "grade_b4.py", total), ("B5", "grade_b5.py", tests)):
         d = WORK / f"{k.lower()}-{label}"
         out = sh([sys.executable, script, str(d)]) if d.is_dir() else ""
@@ -98,9 +100,9 @@ def collect(label, r4):
 
 
 NAMES = {"A1": "長文読解", "A2": "日本語の文章", "A3": "推論", "A4": "JSON 抽出", "A5": "知らないと言う", "A6": "長文読解・難", "A7": "指示を守る",
-         "A8": "ツール呼び出し", "B1": "バグ修正", "B2 データ": "雪景色", "B2 見た目": "雪景色", "B3": "コード読解", "B4": "ツール作成", "B5": "難しいバグ修正",
+         "E1": "資料の突き合わせ", "E2": "多条件の指示", "E3": "長い推論", "A8": "ツール呼び出し", "B1": "バグ修正", "B2 データ": "雪景色", "B2 見た目": "雪景色", "B3": "コード読解", "B4": "ツール作成", "B5": "難しいバグ修正",
          "C1": "仕様変更", "C2": "原因調査", "C3": "日本語処理", "C4": "セキュリティ", "C5": "設定追加"}
-GROUPS = (("日本語・読解", ("A1", "A2", "A3", "A4", "A5", "A6", "A7", "日本語以外の字")),
+GROUPS = (("日本語・読解", ("A1", "A2", "A3", "A4", "A5", "A6", "A7", "E1", "E2", "E3", "日本語以外の字")),
           ("コード・エージェント", ("A8", "B1", "B2 データ", "B2 見た目", "B3", "B4", "B5", "C1", "C2", "C3", "C4", "C5")))
 
 

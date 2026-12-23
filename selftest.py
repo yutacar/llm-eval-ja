@@ -86,7 +86,7 @@ def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         t = pathlib.Path(t).resolve()                    # Mac の /var → /private/var や、Windows の短い名前を本当のパスにする
         kit = t / "kit 日本語"                           # 空白と日本語の入ったパスでも動くこと
-        shutil.copytree(HERE, kit, ignore=shutil.ignore_patterns(".git", "node_modules", "results", "results3", "judge", "reports", "logs", "models.json", "__pycache__"))
+        shutil.copytree(HERE, kit, ignore=shutil.ignore_patterns(".git", "node_modules", "results", "results3", "results5", "judge", "reports", "logs", "models.json", "__pycache__"))
         (kit / "models.json").write_text(json.dumps({
             "s": {"kind": "strata", "model": "strata", "url": url}, "c": {"kind": "compatible", "model": "picky", "url": url, "key_env": "SELFTEST_KEY"},
             "o": {"kind": "openai", "model": "gpt", "url": url, "key_env": "SELFTEST_KEY", "effort": "low"},
@@ -114,6 +114,8 @@ def main():
         check("Claude: 鍵と考える強さの渡し方", {k.lower(): v for k, v in h.items()}.get("x-api-key") == "dummy" and b["output_config"] == {"effort": "low"} and "temperature" not in b, b.keys())
         check("Strata: 思考の上限を渡す", "reasoning_budget_tokens" in by("/chat/completions", "strata")[2])
         check("受け付けない temperature を自動で外す", "temperature" not in by("/chat/completions", "picky")[2])
+        rc, out = kitrun("run", "s", "--label", "self-s", "--parts", "hard")
+        check("難問: 52 問を実行して採点", rc == 0 and len(list(kit.glob("results5/self-s/e*.json"))) == 52 and "/20" in out, out)
         rc, out = kitrun("run", "denied")
         check("鍵が違うときは、待たずに止まる", rc != 0 and "401" in out, out)
         rc, out = kitrun("run", "nokey")

@@ -6,6 +6,7 @@
   python evalkit.py run claude                          API の課題（A1〜A8）
   python evalkit.py run claude --parts api,agent        OpenCode の課題（B1〜B5、C1〜C5）も
   python evalkit.py run claude --parts agent --tasks c3,b1
+  python evalkit.py run claude --parts hard             難問（E1〜E3）。A1〜A8 が満点に近いモデルの差を見る
   python evalkit.py compare claude gpt --judges claude,gpt     審査と採点、比較表
   python evalkit.py selftest                            API キーなしで、この PC で動くかを試す
 
@@ -206,9 +207,9 @@ def cmd_run(a):
     m, label = llm.get(a.name), a.label or a.name
     if not re.fullmatch(r"[\w.-]+", label) or re.search(r"-r\d+$", label):
         sys.exit("ラベルは英数字と . _ - だけで、-r2 のような終わり方は避けてください")
-    parts = ["api", "agent"] if a.parts == "all" else a.parts.split(",")
+    parts = ["api", "hard", "agent"] if a.parts == "all" else a.parts.split(",")
     tasks = a.tasks.split(",") if a.tasks else B + C
-    if bad := [p for p in parts if p not in ("api", "agent")] + [t for t in tasks if t not in B + C]:
+    if bad := [p for p in parts if p not in ("api", "hard", "agent")] + [t for t in tasks if t not in B + C]:
         sys.exit(f"知らない名前です: {', '.join(bad)}")
     if "agent" in parts and not (opencode_exe() and shutil.which("git")):
         sys.exit("OpenCode の課題には opencode と git が必要です（python evalkit.py check で確認）")
@@ -228,6 +229,13 @@ def cmd_run(a):
                 n["in"] += u.get("prompt_tokens") or 0
                 n["out"] += u.get("completion_tokens") or 0
         print(f"API の課題の合計: 入力 {n['in']:,} / 出力 {n['out']:,} トークン")
+    if "hard" in parts:
+        print(f"===== {label}: 難問（52 回呼びます）", flush=True)
+        if py("eval5.py", "--label", label, "--model", a.name):
+            sys.exit("途中で止まりました。原因を直して同じコマンドを実行すると、続きから始まります")
+        us = [json.loads(f.read_text(encoding="utf-8"))["usage"] for f in (HERE / "results5" / label).glob("e*.json")]
+        print(f"難問の合計: 入力 {sum(u.get('prompt_tokens') or 0 for u in us):,} / 出力 {sum(u.get('completion_tokens') or 0 for u in us):,} トークン")
+        py("grade_e.py", "-v", label)
     if "agent" in parts:
         print(f"===== {label}: OpenCode の課題（{'、'.join(tasks)}）", flush=True)
         for t in tasks:
@@ -269,7 +277,7 @@ def main():
     p = sub.add_parser("run")
     p.add_argument("name", help="models.json の名前")
     p.add_argument("--label", help="結果の名前（省略するとモデルの名前）")
-    p.add_argument("--parts", default="api", help="api、agent、all（既定は api）")
+    p.add_argument("--parts", default="api", help="api、hard、agent、all（既定は api）")
     p.add_argument("--tasks", help="OpenCode の課題を絞る（例: b1,c3）")
     p.add_argument("--minutes", type=float, default=90, help="OpenCode の1課題の上限（分）")
     p = sub.add_parser("compare")

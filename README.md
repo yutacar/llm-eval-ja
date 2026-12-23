@@ -29,6 +29,24 @@ python evalkit.py run gemini
 python evalkit.py compare claude gemini --judges claude,gemini
 ```
 
+### 難問（E1〜E3）
+
+A1〜A8 が満点に近いモデルどうしは、難問で差を見ます。1モデルで 52 回呼びます。
+
+```bash
+python evalkit.py run gemini --parts hard
+python grade_e.py -v gemini                 # 点数と、間違いの内容
+```
+
+| 課題 | 内容 | 数 |
+|---|---|---|
+| E1 資料の突き合わせ | 240 拠点の台帳・出荷数・変更通知（取り消しの取り消しを含む）・料金規程の4つを合わせて答える | 20問 |
+| E2 多条件の指示 | 5〜8個の条件を全部守れたら1点。各条件はプログラムで判定 | 8問×2回 |
+| E3 長い推論 | 当番の順番、手順のくり返し、営業日、うそつき、ロボット、数え上げ、乗り換え、仕事の割り当て | 16問×2回 |
+
+- 正解はプログラムで計算しています。E2 は、全部の条件を満たせる模範解答があることを確認しています
+- Strata の思考の上限は、E1 と E3 が 8192、E2 が 4096 トークンです。「途中で切れた回答」が多いときは、`eval5.py --budget` で増やしてください
+
 OpenCode の課題（B1〜B5、C1〜C5）も測るときは、git、Node.js、OpenCode を入れてから `--parts all` を付けます。
 
 ```powershell
