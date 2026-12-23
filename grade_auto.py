@@ -148,7 +148,12 @@ def main():
     L += [f"| {n} | {c1} | {c2} | {w}{f'（{why}）' if why else ''} |" for n, c1, c2, w, why in rows]
     L += ["", "## まとめ", ""]
     for g, keys in GROUPS:
-        got = [win[k] for k in keys if k in win]
+        # B2 はデータと見た目で1課題。同じ不具合を2回数えないよう、まとめて1つにする
+        b2 = [win[k] for k in keys if k.startswith("B2") and k in win]
+        got = [win[k] for k in keys if k in win and not k.startswith("B2")]
+        if b2:
+            won = {x for x in b2 if x in (l1, l2)}
+            got.append(won.pop() if len(won) == 1 else None if None in b2 else "tie")
         x, y, bad = got.count(l1), got.count(l2), got.count(None)
         res = "互角" if x == y else f"{l1 if x > y else l2} が上"
         L.append(f"- **{g}**: {res}（{l1} {x} 勝 / {l2} {y} 勝 / 互角 {got.count('tie')}{f' / 判定不能 {bad}' if bad else ''}）")

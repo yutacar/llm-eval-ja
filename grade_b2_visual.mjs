@@ -133,7 +133,9 @@ try {
   try { await page.waitForFunction(() => globalThis.__cap?.frames >= 3, null, { timeout: 60000 }); }
   catch {
     if (netFail.length) { console.log("判定不能: three.js を取得できません: " + netFail[0]); await browser.close(); server.close(); process.exit(3); }
-    check("庭が画面に表示される", false, errors[0] || "描画が始まらない"); await finish(1);
+    check("庭が画面に表示される", false, errors[0] || "描画が始まらない");
+    while (results.length < 10) results.push(false);              // 何も映らなければ、残りの項目も確認できないので×
+    await finish(1);
   }
   const snowN = await page.evaluate(() => globalThis.PAGODA_SNOW?.snow?.length || 0);
   const normal = await page.evaluate(probe); await shoot("1-normal");
