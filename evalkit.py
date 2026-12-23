@@ -50,13 +50,16 @@ def agent_env(m, cwd):
     """OpenCode に渡す環境。普段の opencode.json は書き換えず、この実行だけの設定を重ねる。"""
     e = dict(os.environ, EVALKIT_KEY=llm.key_of(m) or "none", OPENCODE_DISABLE_AUTOUPDATE="1",
              PWD=str(cwd))        # OpenCode は PWD を作業フォルダとみなす。古い値のままだと、書き込みが「フォルダの外」として断られる
-    opts, effort = {}, m.get("effort")
+    npm, url, opts, effort = m.get("agent_npm") or NPM[m["kind"]], m.get("agent_url") or m["url"], {}, m.get("effort")
+    if "generativelanguage.googleapis.com" in url and not m.get("agent_npm"):
+        # Gemini は、道具の呼び出しに付ける「思考の署名」を次の回で返す必要がある。OpenAI 互換の部品はこれを落とすので、Gemini 専用の部品を使う
+        npm, url = "@ai-sdk/google", url.split("/openai")[0]
     if effort:
-        opts = {"effort": effort} if m["kind"] == "anthropic" else {"reasoningEffort": effort}
+        opts = {"@ai-sdk/anthropic": {"effort": effort}, "@ai-sdk/google": {"thinkingConfig": {"thinkingLevel": effort}}}.get(npm, {"reasoningEffort": effort})
     conf = {"$schema": "https://opencode.ai/config.json", "share": "disabled",
             "model": f"evalkit/{m['model']}", "small_model": f"evalkit/{m['model']}",
-            "provider": {"evalkit": {"npm": NPM[m["kind"]], "name": m["name"],
-                                     "options": {"baseURL": m["url"], "apiKey": "{env:EVALKIT_KEY}", "timeout": False},
+            "provider": {"evalkit": {"npm": npm, "name": m["name"],
+                                     "options": {"baseURL": url, "apiKey": "{env:EVALKIT_KEY}", "timeout": False},
                                      "models": {m["model"]: {"name": m["name"], "tool_call": True, "options": opts,
                                                              "limit": {"context": int(m.get("context", 131072)), "output": int(m.get("output", 32000))}}}}}}
     e["OPENCODE_CONFIG_CONTENT"] = json.dumps(conf)
@@ -149,7 +152,8 @@ def run_agent(m, task, label, minutes):
     err = next((l for l in out.splitlines() if re.match(r"\s*(Error|ProviderModelNotFoundError|AI_APICallError)\b", l)), None)
     if rc not in (0, 124) or (err and not re.search(r"^\s*(→|←|\$|✱)", out, re.M)):
         # 鍵の間違いなどでモデルが動いていないのに「0点」と記録しないよう、終わった印を付けない
-        print(f"   {task} 失敗（終了コード {rc}）: {err or out.strip()[-300:]}\n   ログ: {d / 'opencode.log'}")
+        why = " ".join(out[out.index(err):].split())[:700] if err else out.strip()[-300:]
+        print(f"   {task} 失敗（終了コード {rc}）: {why}\n   ログ: {d / 'opencode.log'}")
         return False
     (d / "time.txt").write_text(f"終了: {time.strftime('%Y-%m-%d %H:%M:%S')}  所要 {(sec + 30) // 60} 分（{sec} 秒）  終了コード {rc}（124 = 時間切れ）\n", encoding="utf-8")
     print(f"   {task} 終了 {time.strftime('%H:%M:%S')}  {sec} 秒{'  時間切れ' if rc == 124 else ''}")
