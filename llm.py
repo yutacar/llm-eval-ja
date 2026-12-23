@@ -196,6 +196,9 @@ def call(m, messages, max_tokens, budget=2048, temperature=0.6, tools=None, time
             why = f"HTTP {e.code}"
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             reason = getattr(e, "reason", e)
+            if "CERTIFICATE_VERIFY_FAILED" in str(reason):
+                raise LLMError(f"証明書を確認できません: {url}。Mac の python.org 版なら、アプリケーション → Python 3.x の "
+                               "Install Certificates.command を一度実行してください") from None
             if isinstance(reason, ConnectionRefusedError) or n + 1 >= tries or m["kind"] == "strata":
                 raise LLMError(f"つながりません: {url}（{reason}）") from None
             wait, why = WAIT * 2 ** n, str(reason)

@@ -39,6 +39,16 @@ python evalkit.py selftest --agent
 python evalkit.py run claude --parts all            # 絞るとき: --parts agent --tasks b1,c3
 ```
 
+Mac（zsh）では次のように読み替えます。
+
+```bash
+brew install python git node                        # 付属の Python は 3.9 で古いことがある
+python3 evalkit.py selftest
+cp models.example.json models.json
+read -s "ANTHROPIC_API_KEY?APIキー: " && export ANTHROPIC_API_KEY
+python3 evalkit.py run claude
+```
+
 ### models.json
 
 | kind | 対象 |

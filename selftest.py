@@ -84,7 +84,7 @@ def main():
         print(f"{'○' if ok else '×'} {name}{'' if ok else '  ' + str(detail)[-900:]}", flush=True)
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
-        t = pathlib.Path(t)
+        t = pathlib.Path(t).resolve()                    # Mac の /var → /private/var や、Windows の短い名前を本当のパスにする
         kit = t / "kit 日本語"                           # 空白と日本語の入ったパスでも動くこと
         shutil.copytree(HERE, kit, ignore=shutil.ignore_patterns(".git", "node_modules", "results", "results3", "judge", "reports", "logs", "models.json", "__pycache__"))
         (kit / "models.json").write_text(json.dumps({

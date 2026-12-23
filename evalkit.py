@@ -17,7 +17,7 @@ import llm
 
 HERE = pathlib.Path(__file__).resolve().parent
 WIN = sys.platform == "win32"
-WORK = pathlib.Path.home() / "work"
+WORK = pathlib.Path.home().resolve() / "work"       # 別名のパスだと、OpenCode が書き込みを「フォルダの外」と判断する
 B, C = ["b1", "b3", "b5", "b4", "b2"], ["c1", "c2", "c3", "c4", "c5"]
 B3_REPO, B3_TAG = "https://github.com/Niko1221/Strata", "v0.2.5"
 NPM = {"strata": "@ai-sdk/openai-compatible", "compatible": "@ai-sdk/openai-compatible", "openai": "@ai-sdk/openai", "anthropic": "@ai-sdk/anthropic"}
@@ -59,8 +59,8 @@ def agent_env(m, cwd):
                                      "models": {m["model"]: {"name": m["name"], "tool_call": True, "options": opts,
                                                              "limit": {"context": int(m.get("context", 131072)), "output": int(m.get("output", 32000))}}}}}}
     e["OPENCODE_CONFIG_CONTENT"] = json.dumps(conf)
-    if not shutil.which("python3") or WIN:
-        # 課題文は python3 と書いている。Windows では python3 がストアの案内になることがあるので、今の Python を python3 として見せる
+    if WIN or os.path.realpath(shutil.which("python3") or "") != os.path.realpath(sys.executable):
+        # 課題文は python3 と書いている。Windows ではストアの案内、Mac では古い付属版になることがあるので、今の Python を python3 として見せる
         d = WORK / ".evalkit-bin"
         d.mkdir(parents=True, exist_ok=True)
         (d / "python3.cmd").write_text(f'@"{sys.executable}" %*\n', encoding="oem" if WIN else "utf-8")   # ユーザー名が日本語でも読める文字コード
