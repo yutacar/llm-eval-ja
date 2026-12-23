@@ -90,6 +90,12 @@ def titled(label):
     return f"{label}（{s}）" if s else label
 
 
+def same_model(m, label):
+    """同じ設定で測ったラベルが、ほかにあれば返す（ラベルだけ変えて、同じモデルを測り直してしまうのに気づけるように）"""
+    seen = {p.parent.name for r in ("results", "results3", "results5") for p in (HERE / r).glob("*/meta.json")}
+    return sorted(l for l in seen if l != label and not re.search(r"-r\d+$", l) and describe(m) and model_of(l) == describe(m))
+
+
 def start(m, label):
     """測り始めの1行。同じラベルに別のモデルの結果が混ざるのを防ぐ"""
     now, old = describe(m), model_of(label)
@@ -222,8 +228,9 @@ def call(m, messages, max_tokens, budget=2048, temperature=0.6, tools=None, time
             msg = e.read().decode("utf-8", "replace")[:600]
             if e.code == 400 and adjust(m, body, msg):
                 continue
-            # 残高不足の 429 は、待っても直らない
-            if e.code not in (408, 429, 500, 502, 503, 504, 529) or "insufficient_quota" in msg or n + 1 >= tries:
+            if re.search(r"insufficient_quota|spend(ing)? cap|billing", msg, re.I):         # 残高や上限の問題は、待っても直らない
+                raise LLMError(f"利用額の上限か残高の問題で止まりました（HTTP {e.code}）。提供元の管理画面で確認してください: {msg}") from None
+            if e.code not in (408, 429, 500, 502, 503, 504, 529) or n + 1 >= tries:
                 raise LLMError(f"HTTP {e.code}: {msg}") from None
             after = e.headers.get("retry-after") or ""
             wait = min(float(after), 120) if after.replace(".", "", 1).isdigit() else WAIT * 2 ** n

@@ -40,6 +40,8 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.send(429, '{"error":"busy"}', extra=[("retry-after", "0")])
         if b.get("model") == "picky" and "temperature" in b:
             return self.send(400, '{"error":{"message":"Unsupported parameter: temperature"}}')
+        if b.get("model") == "capped":
+            return self.send(429, '{"error":{"message":"rate-limited to prevent exceeding its monthly spending cap"}}')
         if b.get("model") == "denied":
             return self.send(401, '{"error":{"message":"invalid api key"}}')
         if self.path.endswith("/messages"):
@@ -91,7 +93,7 @@ def main():
             "s": {"kind": "strata", "model": "strata", "url": url}, "c": {"kind": "compatible", "model": "picky", "url": url, "key_env": "SELFTEST_KEY"},
             "o": {"kind": "openai", "model": "gpt", "url": url, "key_env": "SELFTEST_KEY", "effort": "low"},
             "a": {"kind": "anthropic", "model": "claude", "url": url, "key_env": "SELFTEST_KEY", "effort": "low"},
-            "denied": {"kind": "compatible", "model": "denied", "url": url}, "nokey": {"kind": "anthropic", "model": "x", "url": url, "key_env": "NO_SUCH_KEY"}}), encoding="utf-8")
+            "capped": {"kind": "compatible", "model": "capped", "url": url}, "denied": {"kind": "compatible", "model": "denied", "url": url}, "nokey": {"kind": "anthropic", "model": "x", "url": url, "key_env": "NO_SUCH_KEY"}}), encoding="utf-8")
         env = dict(os.environ, HOME=str(t), USERPROFILE=str(t), SELFTEST_KEY="dummy", SELFTEST_DIR=str(t), EVALKIT_WAIT="0")
         env.pop("STRATA_BENCH_KEY", None)
         for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "OPENCODE_CONFIG", "EVALKIT_MODELS"):
@@ -118,6 +120,12 @@ def main():
         check("難問: 52 問を実行して採点", rc == 0 and len(list(kit.glob("results5/self-s/e*.json"))) == 52 and "/20" in out, out)
         rc, out = kitrun("run", "a", "--label", "self-o")
         check("同じラベルに別のモデルを混ぜない", rc != 0 and "gpt、low" in out, out)
+        n = len(SEEN)
+        rc, out = kitrun("run", "o", "--label", "other")
+        check("ラベルだけ変えた測り直しは、送る前に止める", rc != 0 and "self-o" in out and len(SEEN) == n, out)
+        n = len(SEEN)
+        rc, out = kitrun("run", "capped")
+        check("利用額の上限では、待たずに止まる", rc != 0 and "上限" in out and len(SEEN) == n + 1, out)
         rc, out = kitrun("run", "denied")
         check("鍵が違うときは、待たずに止まる", rc != 0 and "401" in out, out)
         rc, out = kitrun("run", "nokey")

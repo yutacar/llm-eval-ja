@@ -219,6 +219,9 @@ def cmd_run(a):
         sys.exit("OpenCode の課題には opencode と git が必要です（python evalkit.py check で確認）")
     llm.key_of(m)
     llm.start(m, label)
+    if (same := llm.same_model(m, label)) and not llm.model_of(label) and not a.again:
+        sys.exit(f"{llm.describe(m)} の結果は、もう {'、'.join(same)} にあります。--label は結果の名前を変えるだけで、モデルは変わりません。\n"
+                 "別のモデルを測るときは models.json の model を書き換えてください。同じモデルをもう一度測るなら --again を付けてください")
     title = f"{label}（{llm.describe(m)}）" if llm.describe(m) else label
     switch(m)
     failed = []
@@ -283,6 +286,7 @@ def main():
     p = sub.add_parser("run")
     p.add_argument("name", help="models.json の名前")
     p.add_argument("--label", help="結果の名前（省略するとモデルの名前）")
+    p.add_argument("--again", action="store_true", help="同じモデルを、別のラベルでもう一度測る")
     p.add_argument("--parts", default="api", help="api、hard、agent、all（既定は api）")
     p.add_argument("--tasks", help="OpenCode の課題を絞る（例: b1,c3）")
     p.add_argument("--minutes", type=float, default=90, help="OpenCode の1課題の上限（分）")
